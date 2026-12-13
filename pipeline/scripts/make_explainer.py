@@ -39,34 +39,68 @@ def sec(t):
     h, m, s = t.replace(",", ".").split(":"); return int(h) * 3600 + int(m) * 60 + float(s)
 
 # ---------- 1. voiceover per scene ----------
-voice = S.get("voice", "fa-IR-FaridNeural")
+# Edge fa-IR voices read formal written Persian best and mangle some loanwords (آپلود, آدیو اورویو, صوتی...).
+# So: (a) the script should be semi-formal spoken Persian (see RUNBOOK), (b) PRON swaps risky words,
+# (c) every scene is synthesized with both voices and checked by a local whisper; the better voice wins.
+PRON = {"آپلود": "بارگذاری", "آپلودش": "بارگذاری‌اش", "دانلود": "بارگیری", "اپلیکیشن": "برنامه",
+        "ChatGPT": "چت جی‌پی‌تی", "GPT": "جی‌پی‌تی", "PDF": "پی‌دی‌اف", "AI": "ای‌آی", "NotebookLM": "نوت‌بوک گوگل",
+        "Gemini": "جمینای", "Claude": "کلود", "Midjourney": "میدجرنی", "CapCut": "کپ‌کات", "Canva": "کانوا"}
+PRON.update(S.get("pron", {}))
+def fix(t):
+    for k, v in PRON.items(): t = re.sub(rf"(?<![A-Za-z]){re.escape(k)}(?![A-Za-z])", v, t) if k.isascii() else t.replace(k, v)
+    return t
+VOICES = ["fa-IR-DilaraNeural", "fa-IR-FaridNeural"]
+if S.get("voice") in VOICES: VOICES.remove(S["voice"]); VOICES.insert(0, S["voice"])
 proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
 scenes = S["scenes"]
 if S.get("cta"): scenes = scenes + [{"title": S["cta"], "body": "", "vo": S.get("cta_vo", S["cta"]), "cta": True}]
+
+def synth(i, voice, text):
+    txt = os.path.join(W, f"vo{i}_{voice[-12:-6]}.txt"); open(txt, "w", encoding="utf-8").write(text)
+    mp3, vtt = txt[:-4] + ".mp3", txt[:-4] + ".srt"
+    for attempt in range(3):
+        cmd = ["edge-tts", "-v", voice, "--rate=-3%", "-f", txt, "--write-media", mp3, "--write-subtitles", vtt]
+        if proxy: cmd[1:1] = ["--proxy", proxy]
+        if subprocess.run(cmd, capture_output=True).returncode == 0 and os.path.getsize(mp3) > 1000: return mp3, vtt
+    return None, None
+
+texts = [fix(sc["vo"].strip()) for sc in scenes]
+chk = None
+if not os.environ.get("NO_VOICECHECK"):
+    try:
+        sys.path.insert(0, HERE); from voicecheck import Checker; chk = Checker()
+    except Exception as e: print("voice check unavailable:", e, file=sys.stderr)
+results = {}
+for v in (VOICES if chk else VOICES[:1]):
+    results[v] = [synth(i, v, texts[i]) for i in range(len(scenes))]
+best, scores = VOICES[0], {}
+if chk:
+    for v, outs in results.items():
+        scores[v] = [chk.score(m, texts[i])[0] if m else 0 for i, (m, _) in enumerate(outs)]
+        print(v, " ".join(f"{x:.2f}" for x in scores[v]), "mean", f"{sum(scores[v]) / len(scores[v]):.2f}")
+    best = max(scores, key=lambda v: sum(scores[v]) / len(scores[v]))
+    for i, x in enumerate(scores[best]):
+        if x < 0.6: print(f"WARNING scene {i}: voice score {x:.2f}, rewrite it (simpler/formal words): {texts[i]}", file=sys.stderr)
+voice = best
+outs = results[voice]
 timeline, cues, t = [], [], 0.0
 PAD = 0.35
 for i, sc in enumerate(scenes):
-    txt = os.path.join(W, f"vo{i}.txt"); open(txt, "w", encoding="utf-8").write(sc["vo"].strip())
-    mp3, vtt = os.path.join(W, f"vo{i}.mp3"), os.path.join(W, f"vo{i}.srt")
-    ok = False
-    for attempt in range(3):
-        cmd = ["edge-tts", "-v", voice, "--rate=+8%", "-f", txt, "--write-media", mp3, "--write-subtitles", vtt]
-        if proxy: cmd[1:1] = ["--proxy", proxy]
-        if subprocess.run(cmd, capture_output=True).returncode == 0 and os.path.getsize(mp3) > 1000: ok = True; break
-    if not ok:
+    mp3, vtt = outs[i]
+    if not mp3:
         model = os.environ.get("PIPER_MODEL")
         if not model: sys.exit("edge-tts failed and no PIPER_MODEL set")
-        wav = os.path.join(W, f"vo{i}.wav")
-        run("piper", "--model", model, "--output_file", wav, input=sc["vo"].encode())
+        wav = os.path.join(W, f"vo{i}.wav"); mp3 = os.path.join(W, f"vo{i}.mp3"); vtt = os.path.join(W, f"vo{i}.srt")
+        run("piper", "--model", model, "--output_file", wav, input=texts[i].encode())
         run("ffmpeg", "-v", "error", "-y", "-i", wav, mp3)
-        open(vtt, "w").write(f"1\n00:00:00,000 --> 00:00:{min(dur(mp3),59.9):06.3f}\n{sc['vo']}\n".replace(".", ",", 1))
+        open(vtt, "w").write(f"1\n00:00:00,000 --> 00:00:{min(dur(mp3),59.9):06.3f}\n{texts[i]}\n".replace(".", ",", 1))
     d = dur(mp3)
     for b in re.split(r"\n\s*\n", open(vtt, encoding="utf-8-sig").read().strip()):
         ls = [l for l in b.splitlines() if l.strip()]
         k = next((j for j, l in enumerate(ls) if "-->" in l), None)
         if k is None: continue
-        s, e = [sec(x.strip()) for x in ls[k].split("-->")]
-        cues.append((t + s, t + min(e, d), " ".join(ls[k + 1:])))
+        s_, e_ = [sec(x.strip()) for x in ls[k].split("-->")]
+        cues.append((t + s_, t + min(e_, d), " ".join(ls[k + 1:])))
     lead = 0.25 if i == 0 else 0.0
     timeline.append((t, t + d + PAD + lead, sc, mp3, lead))
     t += d + PAD + lead

@@ -51,15 +51,24 @@ already covered (from post texts) so today's topic is NEW. Check `list_posts` st
   (WebFetch is blocked in this environment: verify with 2+ WebSearch queries; drop claims they do not confirm).
   Never invent features. If unsure, choose a safer topic.
 
-## 3. Write the script (Persian, colloquial)
-Write `work/script.json` for `make_explainer.py` (format in that script's docstring):
-- hook: 4-9 words, curiosity gap or bold claim, true.
-- 4-6 scenes: problem, what the tool is, 2-3 steps or results, one gotcha (VPN/limit).
-  `title` <= 28 chars, `body` <= 40 chars (URLs/menu names in English go in body),
-  `vo` 1-2 short spoken sentences (~2.5 words/s). Brand/tool names in English letters in titles,
-  but in `vo` write how a Persian speaker says them (e.g. «چت جی‌پی‌تی») so TTS pronounces them.
-- cta: one ask that matches (tutorial → «سیوش کن ...», surprising → «بفرستش برای ...»).
-- Total voice 20-35 s. Voice: alternate `fa-IR-FaridNeural` / `fa-IR-DilaraNeural` by day.
+## 3. Write the script (spoken Persian that the free voices read correctly)
+Write `work/script.json` for `make_explainer.py` (format in that script's docstring).
+**Voice lesson (2026-12-13: the first reel's voiceover was reported as mispronounced and awkward):**
+the free Edge fa-IR voices read *standard / semi-formal written Persian* well and mangle slang and loanwords.
+- `vo` in semi-formal spoken style: «دارید، بروید، می‌خواهد، را» not «داری، برو، میخواد، رو». Short sentences
+  (max ~12 words), commas at natural pauses, one idea each, every sentence ends with a period or «؟».
+- Never put English/loanwords in `vo` that the voice garbles: آپلود (use «بارگذاری کنید»), آدیو اورویو / صوتی
+  (say «دکمه‌ی ساخت پادکست»), «کل» (use «همه‌ی»), «توضیح» (use «خلاصه / شرح»). Put the exact English UI name in the
+  scene `body` text on screen instead. Tool names: say the Persian reading («نوت‌بوک گوگل», «چت جی‌پی‌تی»); the script
+  already swaps common ones (see PRON in make_explainer.py); add more with `"pron": {"Word": "خوانش"}` in the JSON.
+- Numbers as words in `vo` («صد صفحه‌ای», «سه ابزار»), digits only on screen.
+- On-screen `title`/`body` can stay colloquial and short; only the spoken text must be formal-ish.
+- hook: 4-9 words, curiosity gap or bold claim, true. 4-6 scenes: problem, what it is, 2-3 steps, gotcha (VPN/limit),
+  cta (one ask matching the content). Total voice 20-40 s.
+- `make_explainer.py` synthesizes every scene with both voices, transcribes the audio with a local whisper
+  (`voicecheck.py`, free, ~480 MB model fetched from huggingface.co) and keeps the voice that reads the script best.
+  Read its output: any `WARNING scene N: voice score < 0.60` means rewrite that scene's `vo` with simpler words and
+  re-run. (`NO_VOICECHECK=1` skips the check if huggingface.co is unreachable.)
 
 ## 4. Render
 ```bash
