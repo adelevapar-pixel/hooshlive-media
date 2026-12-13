@@ -106,8 +106,8 @@ tw.append(f'tl.fromTo("#b2",{{x:120,y:120}},{{x:-200,y:-160,duration:{total:.2f}
 tw.append(f'tl.fromTo("#bar",{{scaleX:0}},{{scaleX:1,duration:{total:.2f},ease:"none"}},0);')
 tool = S.get("tool", "")
 for i, (s, e, sc, _, lead) in enumerate(timeline):
-    n = "" if sc.get("cta") else f'<div class="num">{str(i + 1).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))}</div>' if i > 0 else ""
-    body = f'<div class="body" id="s{i}b" dir="rtl">{E(sc.get("body", ""))}</div>' if sc.get("body") else ""
+    n = "" if sc.get("cta") else f'<div class="num">{str(i).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))}</div>' if i > 0 else ""
+    body = f'<div class="body" id="s{i}b" dir="auto">{E(sc.get("body", ""))}</div>' if sc.get("body") else ""
     cls = "scene cta" if sc.get("cta") else "scene"
     els.append(f'<div id="s{i}" class="clip {cls}" data-start="{s:.2f}" data-duration="{e - s:.2f}" data-track-index="1">'
                f'{n}<div class="title" id="s{i}t" dir="rtl">{E(sc["title"])}</div>{body}</div>')

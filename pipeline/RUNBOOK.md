@@ -47,7 +47,8 @@ already covered (from post texts) so today's topic is NEW. Check `list_posts` st
   not download videos).
 - Pick ONE topic that is: (a) useful for an Iranian user, (b) free or has a free tier, (c) not covered
   in the last 21 days, (d) explainable in 20-35 s. Note if it needs a VPN (فیلترشکن).
-- Verify the key facts (name, what it does, free or not) from the official page or 2 sources.
+- Verify the key facts (name, what it does, free or not) from the official page or 2 sources
+  (WebFetch is blocked in this environment: verify with 2+ WebSearch queries; drop claims they do not confirm).
   Never invent features. If unsure, choose a safer topic.
 
 ## 3. Write the script (Persian, colloquial)
@@ -74,7 +75,7 @@ Fix the script and re-render once if needed. Check `ffprobe`: 1080x1920, h264, a
 - Body: what it is → numbered steps (۱. ۲. ۳.) → VPN/limit note → ONE ask → `#هوش_لایو` + max 5 hashtags
   total (2-3 specific Persian tags + 1 English tool tag). No links, no #fyp/#viral/#اکسپلور.
 - Put 1-2 Persian search phrases naturally in the text.
-- `python3 pipeline/scripts/caption_lint.py work/caption.txt --keywords "phrase,ToolName"` must have no FAIL.
+- `python3 pipeline/scripts/caption_lint.py work/caption.txt --keywords "phrase,ToolName" --original` must have no FAIL (a site address the viewer types is an accepted LINKS warning).
 
 ## 6. Explore gate (hooshlive-explore-optimizer)
 Run the skill's pre-post check if available. Minimum gates: original (G1: our own visuals+voice ✔),
@@ -94,6 +95,7 @@ Score must be >= 70/100; otherwise fix the weakest item and re-render once.
    metadata.instagram `{type: "reel", shouldShareToFeed: true}`. Confirm status `scheduled`.
 
 ## 8. Story
+If the `hooshlive-stories` skill is available, use its look and rules for the story image; otherwise:
 ```bash
 python3 pipeline/scripts/make_story.py work/story.png --kicker "نکته‌ی امروز" --title "<short teaser of today's reel>" \
    --body "<one line value>" --tool "<ToolName>" --footer "ریلز کاملش امشب ساعت ۹ تو پیج"

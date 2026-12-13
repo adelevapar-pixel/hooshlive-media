@@ -14,6 +14,7 @@ import argparse, re, sys
 
 LIMIT = 2200        # Instagram hard limit
 CUT = 125           # roughly what the feed shows before "... more"
+ORIGINAL = False
 TAG_CAP = 5         # Instagram cap since Dec 2025 (was 30)
 
 TAG_RE = re.compile(r"#[\w‌]+")
@@ -84,8 +85,11 @@ def lint(text, keywords):
     bait = [p for p in BAIT if re.search(p, t)]
     add("BAIT", "FAIL" if bait else "PASS", f"bait phrasing: {bait}" if bait else "clean")
 
-    add("CREDIT", "PASS" if CREDIT_RE.search(t) else "FAIL",
-        "creator credited" if CREDIT_RE.search(t) else "no source/creator credit")
+    if ORIGINAL:
+        add("CREDIT", "PASS", "original content (--original): no credit needed")
+    else:
+        add("CREDIT", "PASS" if CREDIT_RE.search(t) else "FAIL",
+            "creator credited" if CREDIT_RE.search(t) else "no source/creator credit")
     add("VPN NOTE", "PASS" if VPN_RE.search(t) else "WARN",
         "VPN mentioned" if VPN_RE.search(t) else "no VPN note: add one if the tool is filtered or blocks Iran")
 
@@ -113,7 +117,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file")
     ap.add_argument("--keywords", default="")
+    ap.add_argument("--original", action="store_true", help="our own footage/voice: skip the credit check")
     a = ap.parse_args()
+    global ORIGINAL; ORIGINAL = a.original
     text = sys.stdin.read() if a.file == "-" else open(a.file, encoding="utf-8").read()
     window, res = lint(text, a.keywords.split(","))
     print("\n  WHAT THE FEED SHOWS (first ~125 chars):\n  " + window.replace("\n", "\n  ") + " ... more\n")
