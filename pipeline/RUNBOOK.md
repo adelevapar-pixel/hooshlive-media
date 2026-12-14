@@ -23,33 +23,39 @@ Report in Persian. Times are **Asia/Tehran (UTC+03:30, no DST)**.
    Shahadat-e Hazrat-e Ali, 28 Safar etc.): check the Persian calendar for the target date; if it is one,
    schedule for the next normal day.
 
-## 0. Setup (each run, ~2 min)
+## LEAN MODE (default — the owner is worried about credit use; every run follows this)
+Goal: same daily output (reel 21:00 + story 18:00), minimum tokens. Do NOT re-read old reels, skills, or whole threads.
+- **Read only** this file and `pipeline/STATE.md`. Do not open the skills folders or the explore/scheduler/caption skills;
+  their rules are already summarized below.
+- **Tool output**: always quiet (`pip install -q`, `git clone -q`, `ffmpeg -loglevel error`, `| tail -5` on renders and
+  uploads). Never `cat` the whole render log; only grep `WARNING|Error`.
+- **Searches**: at most ONE WebSearch (verify the backlog topic: name, free tier, one key step). No topic hunting, no yt-dlp.
+- **Metrics**: only on **Sundays** (Tehran): one `list_posts` (sent, last 7 days, includeMetrics) → 3 lines in STATE.md.
+  Other days skip step 1 entirely; a single cheap `list_posts` (status scheduled, no metrics) is enough for rule 4 and slots.
+- **Topic**: pop the first item of the STATE.md backlog. No research phase.
+- **Retries**: render at most 2 times total, voice-fix at most 1 time (scene rewrite), one frame-check pass (3 frames, not 5).
+  If still failing: publish the best version only if it passes the gates, else skip the day and report why. Never loop.
+- **Skip the separate explore-optimizer skill**: use the minimum gates in step 6 as a checklist in your head.
+- **Finish**: update STATE.md (covered topic, pop backlog, metrics date), commit it with the reel, push. Report in ≤8 Persian lines.
+- Reuse: story via `make_story.py` (one command); script JSON — copy the previous day's `reels/*.json` structure.
+
+## 0. Setup (each run, ~1 min)
 ```bash
-cd ~ ; [ -d hooshlive-media ] || git clone https://github.com/adelevapar-pixel/hooshlive-media
+cd ~ ; [ -d hooshlive-media ] || git clone -q https://github.com/adelevapar-pixel/hooshlive-media
 cd hooshlive-media && git fetch -q origin
 [ -d pipeline ] || git checkout origin/claude/project-thread-qnh9vz -- pipeline   # until merged to main
-pip install -q edge-tts
+git checkout -q origin/claude/project-thread-qnh9vz -- pipeline/STATE.md 2>/dev/null
+pip install -q edge-tts 2>&1 | tail -1
 ```
 edge-tts needs the proxy: `make_explainer.py` passes `--proxy $HTTPS_PROXY` itself.
 Chromium for HyperFrames is at `/opt/pw-browsers` (found automatically).
 
-## 1. Learn from what's already out (metrics review)
-`list_posts` (org above, channel above, status sent, last 21 days, `includeMetrics: true`).
-For each reel: views, reach, saves, shares, averageTimeWatched. Note the top reel and the weakest one
-and one concrete change for today's reel (topic type, hook style, length). Also note which tools were
-already covered (from post texts) so today's topic is NEW. Check `list_posts` status scheduled: count it
-(rule 4) and see which slots are taken.
+## 1. Metrics review — WEEKLY ONLY (Sundays), see LEAN MODE
+Top reel, weakest reel, one concrete change; write 3 lines into STATE.md.
 
-## 2. Find today's trending AI-tool topic
-- `WebSearch` (standard) for AI tool news/launches of the last 48 h, e.g. "new AI tool launch this week",
-  "free AI app trending", "ChatGPT/Gemini/Claude new feature", and Persian queries like «ابزار هوش مصنوعی جدید».
-- Optional signal: `yt-dlp --flat-playlist -J "ytsearchdate20:AI tool"` (titles and view counts only; do
-  not download videos).
-- Pick ONE topic that is: (a) useful for an Iranian user, (b) free or has a free tier, (c) not covered
-  in the last 21 days, (d) explainable in 20-35 s. Note if it needs a VPN (فیلترشکن).
-- Verify the key facts (name, what it does, free or not) from the official page or 2 sources
-  (WebFetch is blocked in this environment: verify with 2+ WebSearch queries; drop claims they do not confirm).
-  Never invent features. If unsure, choose a safer topic.
+## 2. Topic — from STATE.md backlog
+Take the first backlog item; ONE WebSearch to confirm name, free tier, VPN need, 2-3 steps. Drop any claim the search does not
+confirm; if the tool turned out paid/blocked, take the next backlog item. Must be explainable in 20-35 s.
 
 ## 3. Write the script (spoken Persian that the free voices read correctly)
 Write `work/script.json` for `make_explainer.py` (format in that script's docstring).
@@ -74,9 +80,9 @@ the free Edge fa-IR voices read *standard / semi-formal written Persian* well an
 ```bash
 mkdir -p work && python3 pipeline/scripts/make_explainer.py work/script.json work/reel.mp4 --work /tmp/reelwork
 ```
-(~2-3 min). Then grab 5 frames (`ffmpeg -ss T -i work/reel.mp4 -frames:v 1 fT.png`), hstack them and
+(~2-3 min). Then grab 3 frames (start, middle, end) (`ffmpeg -ss T -i work/reel.mp4 -frames:v 1 fT.png`), hstack them and
 LOOK at them: Persian text in the right order, nothing cut off, captions readable, no empty screen.
-Fix the script and re-render once if needed. Check `ffprobe`: 1080x1920, h264, aac, 15-60 s.
+Fix the script and re-render once if needed (max 2 renders). Check `ffprobe`: 1080x1920, h264, aac, 15-60 s.
 
 ## 5. Caption (persian-reels-caption rules)
 - First line = hook that fits before «... more» (~125 chars).
@@ -87,7 +93,7 @@ Fix the script and re-render once if needed. Check `ffprobe`: 1080x1920, h264, a
 - `python3 pipeline/scripts/caption_lint.py work/caption.txt --keywords "phrase,ToolName" --original` must have no FAIL (a site address the viewer types is an accepted LINKS warning).
 
 ## 6. Explore gate (hooshlive-explore-optimizer)
-Run the skill's pre-post check if available. Minimum gates: original (G1: our own visuals+voice ✔),
+No separate skill (lean mode). Gates: original (G1: our own visuals+voice ✔),
 hook text on screen at 0 s, no watermark of other apps, length 15-60 s, caption lint READY, on-niche (AI tools).
 Score must be >= 70/100; otherwise fix the weakest item and re-render once.
 
@@ -104,7 +110,7 @@ Score must be >= 70/100; otherwise fix the weakest item and re-render once.
    metadata.instagram `{type: "reel", shouldShareToFeed: true}`. Confirm status `scheduled`.
 
 ## 8. Story
-If the `hooshlive-stories` skill is available, use its look and rules for the story image; otherwise:
+Use make_story.py (look: white bg, red dot):
 ```bash
 python3 pipeline/scripts/make_story.py work/story.png --kicker "نکته‌ی امروز" --title "<short teaser of today's reel>" \
    --body "<one line value>" --tool "<ToolName>" --footer "ریلز کاملش امشب ساعت ۹ تو پیج"
