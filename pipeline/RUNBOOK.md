@@ -43,8 +43,8 @@ Goal: same daily output (reel 21:00 + story 18:00), minimum tokens. Do NOT re-re
 ```bash
 cd ~ ; [ -d hooshlive-media ] || git clone -q https://github.com/adelevapar-pixel/hooshlive-media
 cd hooshlive-media && git fetch -q origin
-[ -d pipeline ] || git checkout origin/claude/project-thread-nmknk1 -- pipeline   # until merged to main
-git checkout -q origin/claude/project-thread-nmknk1 -- pipeline/STATE.md 2>/dev/null
+[ -d pipeline ] || git checkout origin/claude/project-thread-qnh9vz -- pipeline   # until merged to main
+git checkout -q origin/claude/project-thread-qnh9vz -- pipeline/STATE.md 2>/dev/null
 pip install -q edge-tts 2>&1 | tail -1
 ```
 edge-tts needs the proxy: `make_explainer.py` passes `--proxy $HTTPS_PROXY` itself.
